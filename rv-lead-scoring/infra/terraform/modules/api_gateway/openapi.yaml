@@ -1,0 +1,107 @@
+swagger: "2.0"
+info:
+  title: "RV Lead Scoring API"
+  description: "Propensity-to-purchase scoring for RV leads"
+  version: "1.0.0"
+host: ""
+schemes:
+  - "https"
+produces:
+  - "application/json"
+consumes:
+  - "application/json"
+
+securityDefinitions:
+  api_key:
+    type: apiKey
+    name: X-API-Key
+    in: header
+
+x-google-management:
+  metrics:
+    - name: "rv-scoring-requests"
+      displayName: "RV Scoring API Requests"
+      valueType: INT64
+      metricKind: DELTA
+  quota:
+    limits:
+      - name: "scoring-limit"
+        metric: "rv-scoring-requests"
+        unit: "1/min/{project}"
+        values:
+          STANDARD: 100
+
+paths:
+  /v1/score:
+    post:
+      summary: "Score a single customer"
+      operationId: "scoreCustomer"
+      security:
+        - api_key: []
+      x-google-quota:
+        metricCosts:
+          rv-scoring-requests: 1
+      x-google-backend:
+        address: "${cloud_run_url}/v1/score"
+        protocol: h2
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            required:
+              - customer_id
+            properties:
+              customer_id:
+                type: string
+      responses:
+        200:
+          description: "Score response"
+        404:
+          description: "Customer not found"
+        503:
+          description: "Model endpoint unavailable"
+
+  /v1/score/batch:
+    post:
+      summary: "Score multiple customers (up to 200)"
+      operationId: "scoreCustomerBatch"
+      security:
+        - api_key: []
+      x-google-quota:
+        metricCosts:
+          rv-scoring-requests: 10
+      x-google-backend:
+        address: "${cloud_run_url}/v1/score/batch"
+        protocol: h2
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            required:
+              - customer_ids
+            properties:
+              customer_ids:
+                type: array
+                items:
+                  type: string
+                maxItems: 200
+      responses:
+        200:
+          description: "Batch score response"
+        400:
+          description: "Too many customer IDs"
+
+  /health:
+    get:
+      summary: "Health check"
+      operationId: "healthCheck"
+      x-google-backend:
+        address: "${cloud_run_url}/health"
+        protocol: h2
+      responses:
+        200:
+          description: "Healthy"

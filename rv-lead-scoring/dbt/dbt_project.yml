@@ -1,0 +1,22 @@
+name: rv_lead_scoring
+version: "1.0.0"
+config-version: 2
+profile: bigquery
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  staging_dataset: rv_staging
+  features_dataset: rv_features
+  monitoring_dataset: rv_ml_monitoring
+
+models:
+  rv_lead_scoring:
+    staging:
+      +materialized: view
+      +schema: rv_staging
+    intermediate:
+      +materialized: table
+      +schema: rv_staging

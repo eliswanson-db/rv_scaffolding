@@ -1,0 +1,77 @@
+steps:
+  - id: install-deps
+    name: python:3.11-slim
+    entrypoint: pip
+    args: ['install', '-r', 'requirements.txt', '--quiet']
+
+  - id: lint
+    name: python:3.11-slim
+    entrypoint: ruff
+    args: ['check', '.']
+    waitFor: ['install-deps']
+
+  - id: unit-test
+    name: python:3.11-slim
+    entrypoint: pytest
+    args: ['serving/tests/test_api.py', '-v', '--tb=short']
+    waitFor: ['install-deps']
+
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/rv-lead-scoring/scoring-api:${SHORT_SHA}'
+      - serving/app/
+    waitFor: ['unit-test', 'lint']
+
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/rv-lead-scoring/scoring-api:${SHORT_SHA}'
+    waitFor: ['build-image']
+
+  - id: canary-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - rv-lead-scoring-api-${_ENVIRONMENT}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/rv-lead-scoring/scoring-api:${SHORT_SHA}
+      - --region=${_REGION}
+      - --no-traffic
+      - --tag=canary
+    waitFor: ['push-image']
+
+  - id: smoke-test
+    name: gcr.io/cloud-builders/curl
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        CANARY_URL=$(gcloud run services describe rv-lead-scoring-api-${_ENVIRONMENT} \
+          --region=${_REGION} --format='value(status.traffic[0].url)')
+        curl -sf "$${CANARY_URL}/health" || exit 1
+        echo "Smoke test passed"
+    waitFor: ['canary-deploy']
+
+  - id: promote-traffic
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update-traffic
+      - rv-lead-scoring-api-${_ENVIRONMENT}
+      - --region=${_REGION}
+      - --to-latest
+    waitFor: ['smoke-test']
+
+substitutions:
+  _REGION: us-central1
+  _ENVIRONMENT: dev
+
+options:
+  logging: CLOUD_LOGGING_ONLY

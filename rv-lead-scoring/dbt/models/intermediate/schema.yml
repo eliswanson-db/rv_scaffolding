@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: int_identity_resolution
+    description: >
+      Deterministic identity resolution producing master_entity_id by joining
+      Snowflake CRM records with GA4 user properties via email hash, phone hash,
+      and ZIP+name matching.
+    columns:
+      - name: master_entity_id
+        tests: [unique, not_null]
+      - name: match_method
+        tests:
+          - accepted_values:
+              values: ["email_hash", "phone_hash", "zip_name", "single_source"]

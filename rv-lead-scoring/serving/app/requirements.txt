@@ -1,0 +1,8 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+google-cloud-aiplatform>=1.70.0
+google-cloud-bigquery>=3.25.0
+google-cloud-secret-manager>=2.20.0
+xgboost>=2.1.0
+shap>=0.46.0
+pydantic>=2.10.0

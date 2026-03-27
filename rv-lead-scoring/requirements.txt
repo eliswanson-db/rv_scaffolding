@@ -1,0 +1,25 @@
+# Dev tooling
+ruff>=0.8.0
+black>=24.0
+pytest>=8.0
+pytest-asyncio>=0.24.0
+
+# GCP SDK
+google-cloud-bigquery>=3.25.0
+google-cloud-aiplatform>=1.70.0
+google-cloud-secret-manager>=2.20.0
+google-cloud-pubsub>=2.23.0
+
+# ML
+xgboost>=2.1.0
+shap>=0.46.0
+scikit-learn>=1.5.0
+pandas>=2.2.0
+numpy>=1.26.0
+
+# Pipeline orchestration
+kfp>=2.9.0
+
+# dbt
+dbt-core>=1.8.0
+dbt-bigquery>=1.8.0

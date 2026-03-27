@@ -1,0 +1,67 @@
+version: 2
+
+sources:
+  - name: rv_staging
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: rv_staging
+    tables:
+      - name: transactions
+        description: "Raw transaction data from Snowflake"
+        columns:
+          - name: transaction_id
+            tests: [unique, not_null]
+          - name: customer_id
+            tests: [not_null]
+          - name: purchase_date
+            tests: [not_null]
+          - name: amount
+            tests: [not_null]
+
+      - name: customer_personas
+        description: "Customer persona and demographic data from Snowflake"
+        columns:
+          - name: customer_id
+            tests: [unique, not_null]
+
+      - name: identity_map
+        description: "Entity resolution mapping table"
+        columns:
+          - name: master_entity_id
+            tests: [unique, not_null]
+
+  - name: ga4
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: "{{ env_var('GA4_DATASET', 'analytics_000000000') }}"
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 5, period: day}
+    loaded_at_field: _TABLE_SUFFIX
+    tables:
+      - name: events_*
+        description: "GA4 raw event export"
+
+models:
+  - name: stg_transactions
+    description: "Cleaned and deduplicated transaction records"
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: purchase_date
+        tests: [not_null]
+      - name: amount
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: stg_customer_personas
+    description: "Normalized customer persona data"
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: persona_segment
+        tests:
+          - accepted_values:
+              values: ["Adventure Family", "Active Retiree", "Digital Nomad", "Adventurer/Boondocker", "Unknown"]
